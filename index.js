@@ -6,24 +6,90 @@ const { MongoClient, ObjectId } = require('mongodb');
 const app = express();
 const port = process.env.PORT || 5000;
 
-// Middlewares
+// Middleware
 app.use(cors());
 app.use(express.json());
 
-// MongoDB URI & client setup
+// MongoDB URI
 const uri = process.env.MONGO_URI;
 const client = new MongoClient(uri);
 
 async function run() {
   try {
     await client.connect();
-    console.log(" MongoDB Connected Successfully");
-
+  
     const db = client.db("globallernDB");
     const tutorialsCollection = db.collection("tutorials");
-    const bookingsCollection = db.collection("book-now"); 
+    const bookingsCollection = db.collection("book-now");
+    const usersCollection = db.collection("users"); 
 
-    //  POST: Book a tutorial
+    // ------------------- Tutorial APIs -------------------
+
+    //  Add tutorial
+    app.post("/tutorials", async (req, res) => {
+      const tutorialData = req.body;
+      const result = await tutorialsCollection.insertOne(tutorialData);
+      res.send(result);
+    });
+
+    //  Get all tutorials
+    app.get("/tutorials", async (req, res) => {
+      try {
+        const tutorials = await tutorialsCollection.find({}).toArray();
+        res.send(tutorials);
+      } catch (error) {
+        res.status(500).send({ message: "Failed to fetch tutorials" });
+      }
+    });
+
+    //  Get single tutorial
+    app.get("/tutorials/:id", async (req, res) => {
+      const id = req.params.id;
+      try {
+        const tutorial = await tutorialsCollection.findOne({ _id: new ObjectId(id) });
+        if (!tutorial) return res.status(404).send({ message: "Tutorial not found" });
+        res.send(tutorial);
+      } catch (error) {
+        res.status(500).send({ message: "Error fetching tutorial", error: error.message });
+      }
+    });
+
+    //  Get tutorials by user email
+    app.get("/my-tutors", async (req, res) => {
+      const userEmail = req.query.email;
+      if (!userEmail) return res.status(400).send({ success: false, message: "Email is required" });
+
+      try {
+        const userTutorials = await tutorialsCollection.find({ email: userEmail }).toArray();
+        res.send({ success: true, count: userTutorials.length, tutorials: userTutorials });
+      } catch (err) {
+        res.status(500).send({ success: false, error: err.message });
+      }
+    });
+
+    // ------------------- Booking APIs -------------------
+
+    //  GET: All users
+    app.get("/users", async (req, res) => {
+      try {
+        const users = await usersCollection.find().toArray();
+        res.send(users);
+      } catch (error) {
+        res.status(500).send({ message: "Failed to fetch users" });
+      }
+    });
+
+    app.post("/users", async (req, res) => {
+      const user = req.body;
+      const existing = await usersCollection.findOne({ email: user.email });
+      if (existing) {
+        return res.send({ message: "User already exists" });
+      }
+      const result = await usersCollection.insertOne(user);
+      res.send(result);
+    });
+
+    //  Book a tutorial
     app.post("/book-now", async (req, res) => {
       const bookingData = req.body;
       try {
@@ -34,12 +100,10 @@ async function run() {
       }
     });
 
-    //  GET: Fetch all bookings for a specific user by email
+    //  Get bookings by user email
     app.get("/my-bookings", async (req, res) => {
       const userEmail = req.query.email;
-      if (!userEmail) {
-        return res.status(400).send({ success: false, message: "Email is required" });
-      }
+      if (!userEmail) return res.status(400).send({ success: false, message: "Email is required" });
 
       try {
         const bookings = await bookingsCollection.find({ email: userEmail }).toArray();
@@ -49,63 +113,36 @@ async function run() {
       }
     });
 
-    //  GET: Fetch tutorials added by a specific user
-    app.get("/my-tutors", async (req, res) => {
-      const userEmail = req.query.email;
-      if (!userEmail) {
-        return res.status(400).send({ success: false, message: "Email is required" });
-      }
-
-      try {
-        const userTutorials = await tutorialsCollection.find({ email: userEmail }).toArray();
-        res.send({ success: true, count: userTutorials.length, tutorials: userTutorials });
-      } catch (err) {
-        res.status(500).send({ success: false, error: err.message });
-      }
+    // ------------------- Stats APIs -------------------
+    //  Total tutorial count
+    app.get("/stats/tutorials", async (req, res) => {
+      const count = await tutorialsCollection.countDocuments();
+      res.send({ count });
     });
 
-    // POST: Add a tutorial
-    app.post("/tutorials", async (req, res) => {
-      const tutorialData = req.body;
-      const result = await tutorialsCollection.insertOne(tutorialData);
-      res.send(result);
+    //  Total unique languages
+    app.get("/stats/languages", async (req, res) => {
+      const languages = await tutorialsCollection.distinct("language");
+      res.send({ count: languages.length, languages });
     });
 
-    //  GET: Single tutorial by ID
-    app.get("/tutorials/:id", async (req, res) => {
-      const id = req.params.id;
-      try {
-        const tutorial = await tutorialsCollection.findOne({ _id: new ObjectId(id) });
-        if (!tutorial) {
-          return res.status(404).send({ message: "Tutorial not found" });
-        }
-        res.send(tutorial);
-      } catch (error) {
-        res.status(500).send({ message: "Error fetching tutorial", error: error.message });
-      }
+    //  Total registered users
+    app.get("/stats/users", async (req, res) => {
+      const count = await usersCollection.countDocuments();
+      res.send({ count });
     });
 
-    // ✅ GET: All tutorials
-    app.get("/tutorials", async (req, res) => {
-      try {
-        const tutorials = await tutorialsCollection.find({}).toArray();
-        res.send(tutorials);
-      } catch (error) {
-        res.status(500).send({ message: "Failed to fetch tutorials" });
-      }
-    });
+    // ------------------- Default -------------------
 
- 
     app.get("/", (req, res) => {
       res.send("🚀 Globallern server running");
     });
 
   } catch (error) {
-    console.error("❌ MongoDB Error:", error);
   }
 }
 run();
 
 app.listen(port, () => {
-  console.log(`Server is running on http://localhost:${port}`);
+  console.log(`🚀 Server running at http://localhost:${port}`);
 });

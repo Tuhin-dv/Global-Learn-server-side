@@ -17,13 +17,26 @@ const client = new MongoClient(uri);
 async function run() {
   try {
     await client.connect();
-  
+
     const db = client.db("globallernDB");
     const tutorialsCollection = db.collection("tutorials");
     const bookingsCollection = db.collection("book-now");
-    const usersCollection = db.collection("users"); 
+    const usersCollection = db.collection("users");
 
     // ------------------- Tutorial APIs -------------------
+
+
+    //delete method for delete tutorial
+    app.delete("/tutorials/:id", async (req, res) => {
+      const { id } = req.params;
+      try {
+        const result = await tutorialsCollection.deleteOne({ _id: new ObjectId(id) });
+        res.send({ success: true, result });
+      } catch (err) {
+        res.status(500).send({ success: false, message: "Delete failed" });
+      }
+    });
+
 
     //  Add tutorial
     app.post("/tutorials", async (req, res) => {

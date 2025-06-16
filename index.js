@@ -38,6 +38,23 @@ async function run() {
     });
 
 
+    // update my created tutorial 
+    app.patch("/tutorials/:id", async (req, res) => {
+      const { id } = req.params;
+      const updatedData = req.body;
+
+      try {
+        const result = await tutorialsCollection.updateOne(
+          { _id: new ObjectId(id) },
+          { $set: updatedData }
+        );
+        res.send({ success: true, result });
+      } catch (err) {
+        res.status(500).send({ success: false, message: "Update failed" });
+      }
+    });
+
+
     //  Add tutorial
     app.post("/tutorials", async (req, res) => {
       const tutorialData = req.body;

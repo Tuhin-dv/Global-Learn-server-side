@@ -43,6 +43,11 @@ async function run() {
       const { id } = req.params;
       const updatedData = req.body;
 
+      // 🔒 ID valid কিনা check করো
+      if (!ObjectId.isValid(id)) {
+        return res.status(400).send({ success: false, message: "Invalid tutorial ID" });
+      }
+
       try {
         const result = await tutorialsCollection.updateOne(
           { _id: new ObjectId(id) },
@@ -50,7 +55,8 @@ async function run() {
         );
         res.send({ success: true, result });
       } catch (err) {
-        res.status(500).send({ success: false, message: "Update failed" });
+        console.error("Update error:", err.message);
+        res.status(500).send({ success: false, message: "Update failed", error: err.message });
       }
     });
 

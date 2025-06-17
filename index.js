@@ -25,8 +25,7 @@ async function run() {
 
     // ------------------- Tutorial APIs -------------------
 
-
-    //delete method for delete tutorial
+    // Delete tutorial
     app.delete("/tutorials/:id", async (req, res) => {
       const { id } = req.params;
       try {
@@ -37,13 +36,11 @@ async function run() {
       }
     });
 
-
-    // update my created tutorial 
+    // Update tutorial
     app.patch("/tutorials/:id", async (req, res) => {
       const { id } = req.params;
       const updatedData = req.body;
 
-      // 🔒 ID valid কিনা check করো
       if (!ObjectId.isValid(id)) {
         return res.status(400).send({ success: false, message: "Invalid tutorial ID" });
       }
@@ -60,15 +57,14 @@ async function run() {
       }
     });
 
-
-    //  Add tutorial
+    // Add tutorial
     app.post("/tutorials", async (req, res) => {
       const tutorialData = req.body;
       const result = await tutorialsCollection.insertOne(tutorialData);
       res.send(result);
     });
 
-    //  Get all tutorials
+    // Get all tutorials
     app.get("/tutorials", async (req, res) => {
       try {
         const tutorials = await tutorialsCollection.find({}).toArray();
@@ -78,7 +74,7 @@ async function run() {
       }
     });
 
-    //  Get single tutorial
+    // Get single tutorial
     app.get("/tutorials/:id", async (req, res) => {
       const id = req.params.id;
       try {
@@ -90,7 +86,7 @@ async function run() {
       }
     });
 
-    //  Get tutorials by user email
+    // Get tutorials by user email
     app.get("/my-tutors", async (req, res) => {
       const userEmail = req.query.email;
       if (!userEmail) return res.status(400).send({ success: false, message: "Email is required" });
@@ -105,7 +101,7 @@ async function run() {
 
     // ------------------- Booking APIs -------------------
 
-    //  GET: All users
+    // Get all users
     app.get("/users", async (req, res) => {
       try {
         const users = await usersCollection.find().toArray();
@@ -115,6 +111,7 @@ async function run() {
       }
     });
 
+    // Add user
     app.post("/users", async (req, res) => {
       const user = req.body;
       const existing = await usersCollection.findOne({ email: user.email });
@@ -125,7 +122,7 @@ async function run() {
       res.send(result);
     });
 
-    //  Book a tutorial
+    // Book a tutorial
     app.post("/book-now", async (req, res) => {
       const bookingData = req.body;
       try {
@@ -136,7 +133,7 @@ async function run() {
       }
     });
 
-    //  Get bookings by user email
+    // Get bookings by user email
     app.get("/my-bookings", async (req, res) => {
       const userEmail = req.query.email;
       if (!userEmail) return res.status(400).send({ success: false, message: "Email is required" });
@@ -149,20 +146,50 @@ async function run() {
       }
     });
 
+    // --------- New API: Increment review for booking ---------
+app.patch("/book-now/review/:id", async (req, res) => {
+  const { id } = req.params;
+  console.log("PATCH /book-now/review called with ID:", id);
+
+  const query = ObjectId.isValid(id) ? { _id: new ObjectId(id) } : { _id: id };
+
+  try {
+    const updatedBooking = await bookingsCollection.findOneAndUpdate(
+      query,
+      { $inc: { review: 1 } },
+      { returnDocument: "after" }
+    );
+
+    if (!updatedBooking.value) {
+      console.log("No booking found for update");
+      return res.status(404).send({ success: false, message: "Booking not found" });
+    }
+
+    console.log("Updated Booking:", updatedBooking.value);
+    res.send({ success: true, booking: updatedBooking.value });
+  } catch (error) {
+    console.error("Review update error:", error);
+    res.status(500).send({ success: false, message: "Failed to update review" });
+  }
+});
+
+
+
     // ------------------- Stats APIs -------------------
-    //  Total tutorial count
+
+    // Total tutorial count
     app.get("/stats/tutorials", async (req, res) => {
       const count = await tutorialsCollection.countDocuments();
       res.send({ count });
     });
 
-    //  Total unique languages
+    // Total unique languages
     app.get("/stats/languages", async (req, res) => {
       const languages = await tutorialsCollection.distinct("language");
       res.send({ count: languages.length, languages });
     });
 
-    //  Total registered users
+    // Total registered users
     app.get("/stats/users", async (req, res) => {
       const count = await usersCollection.countDocuments();
       res.send({ count });
@@ -171,14 +198,16 @@ async function run() {
     // ------------------- Default -------------------
 
     app.get("/", (req, res) => {
-      res.send("🚀 Globallern server running");
+      res.send("Globallern server running");
     });
 
   } catch (error) {
+    console.error("Server error:", error);
   }
 }
+
 run();
 
 app.listen(port, () => {
-  console.log(`🚀 Server running at http://localhost:${port}`);
+  console.log(`Server running at http://localhost:${port}`);
 });

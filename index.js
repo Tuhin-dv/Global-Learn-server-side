@@ -11,7 +11,9 @@ app.use(cors());
 app.use(express.json());
 
 // MongoDB URI
-const uri = process.env.MONGO_URI;
+
+const uri = `mongodb+srv://${process.env.SECRET_USER}:${process.env.SECRET_KEY}@cluster.zg1bslu.mongodb.net/globallernDB?retryWrites=true&w=majority&appName=Cluster`;
+
 const client = new MongoClient(uri);
 
 async function run() {
@@ -147,31 +149,31 @@ async function run() {
     });
 
     // --------- New API: Increment review for booking ---------
-app.patch("/book-now/review/:id", async (req, res) => {
-  const { id } = req.params;
-  console.log("PATCH /book-now/review called with ID:", id);
+    app.patch("/book-now/review/:id", async (req, res) => {
+      const { id } = req.params;
+      console.log("PATCH /book-now/review called with ID:", id);
 
-  const query = ObjectId.isValid(id) ? { _id: new ObjectId(id) } : { _id: id };
+      const query = ObjectId.isValid(id) ? { _id: new ObjectId(id) } : { _id: id };
 
-  try {
-    const updatedBooking = await bookingsCollection.findOneAndUpdate(
-      query,
-      { $inc: { review: 1 } },
-      { returnDocument: "after" }
-    );
+      try {
+        const updatedBooking = await bookingsCollection.findOneAndUpdate(
+          query,
+          { $inc: { review: 1 } },
+          { returnDocument: "after" }
+        );
 
-    if (!updatedBooking.value) {
-      console.log("No booking found for update");
-      return res.status(404).send({ success: false, message: "Booking not found" });
-    }
+        if (!updatedBooking.value) {
+          console.log("No booking found for update");
+          return res.status(404).send({ success: false, message: "Booking not found" });
+        }
 
-    console.log("Updated Booking:", updatedBooking.value);
-    res.send({ success: true, booking: updatedBooking.value });
-  } catch (error) {
-    console.error("Review update error:", error);
-    res.status(500).send({ success: false, message: "Failed to update review" });
-  }
-});
+        console.log("Updated Booking:", updatedBooking.value);
+        res.send({ success: true, booking: updatedBooking.value });
+      } catch (error) {
+        console.error("Review update error:", error);
+        res.status(500).send({ success: false, message: "Failed to update review" });
+      }
+    });
 
 
 

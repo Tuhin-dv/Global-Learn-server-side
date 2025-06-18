@@ -2,6 +2,8 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const { MongoClient, ObjectId } = require('mongodb');
+const jwt = require('jsonwebtoken')
+const cookieParser = require('cookie-parser')
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -21,6 +23,7 @@ async function run() {
     const tutorialsCollection = db.collection("tutorials");
     const bookingsCollection = db.collection("book-now");
     const usersCollection = db.collection("users");
+
 
     // ------------------ Tutorials APIs ------------------
 
@@ -111,7 +114,7 @@ async function run() {
       res.send({ success: true, bookings });
     });
 
-    // ✅ PATCH review: increment review count
+    // PATCH review: increment review count
 // PATCH review: increment review count in both bookings and tutorials
 app.patch("/book-now/review/:id", async (req, res) => {
   const bookingId = req.params.id;
@@ -144,9 +147,6 @@ app.patch("/book-now/review/:id", async (req, res) => {
     res.status(500).json({ success: false, message: "Server error" });
   }
 });
-
-
-
 
 
     // ------------------ Stats APIs ------------------
